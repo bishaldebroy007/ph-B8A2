@@ -16,5 +16,9 @@ export const getEventsQuerySchema = z.object({
 	search: z.string().optional(),
 });
 
+export const eventIdParamSchema = z.object({
+	id: z.string().regex(/^[1-9]\d*$/, "Invalid event ID"),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type GetEventsQueryInput = z.infer<typeof getEventsQuerySchema>;

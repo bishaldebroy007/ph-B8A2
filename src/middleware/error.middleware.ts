@@ -19,7 +19,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 			errors: err.issues.map((issue) => ({
 				field: issue.path.join(".") || "unknown",
 				message: issue.message,
-			})),
+			})), // 400 -> Will not process the request (probably a client error)
 		});
 		return;
 	}
@@ -34,7 +34,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 		res.status(409).json({
 			success: false,
 			message,
-		});
+		}); // 409 -> Conflict
 		return;
 	}
 

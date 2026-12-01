@@ -22,7 +22,7 @@ export const authenticate = (req: Request, _res: Response, next: NextFunction): 
 	try {
 		const decoded = jwt.verify(token, ENV.JWT_SECRET) as AuthUser;
 		if (!decoded || !decoded.id || !decoded.role) {
-			return next(new AppError("Invalid token payload", 401));
+			return next(new AppError("Invalid token payload", 401)); // 401 -> Unauthorized
 		}
 		req.user = {
 			id: Number(decoded.id),

@@ -1,4 +1,5 @@
-import { eventRepository, EventRow } from "./event.repository.js";
+import { AppError } from "../../utils/appError.js";
+import { eventRepository, EventRow, EventWithOrganizer } from "./event.repository.js";
 import { CreateEventInput } from "./event.validation.js";
 
 export class EventService {
@@ -21,6 +22,14 @@ export class EventService {
 	async getAllEvents(search?: string): Promise<EventRow[]> {
 		const events = await eventRepository.findAllEvents(search);
 		return events;
+	}
+
+	async getEventById(id: number): Promise<EventWithOrganizer> {
+		const event = await eventRepository.findEventByIdWithOrganizer(id);
+		if (!event) {
+			throw new AppError("Event not found", 404);
+		}
+		return event;
 	}
 }
 

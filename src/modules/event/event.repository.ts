@@ -15,6 +15,19 @@ export interface EventRow {
 	updated_at: string | Date;
 }
 
+export interface EventWithOrganizer extends EventRow {
+	organizer: {
+		id: number;
+		name: string;
+		email: string;
+	};
+}
+
+interface EventWithOrganizerJoinRow extends EventRow {
+	organizer_name: string;
+	organizer_email: string;
+}
+
 export interface CreateEventParams {
 	title: string;
 	description: string;
@@ -117,6 +130,55 @@ export class EventRepository {
 		`;
 		const result = await pool.query<EventRow>(query);
 		return result.rows;
+	}
+
+	async findEventByIdWithOrganizer(id: number): Promise<EventWithOrganizer | null> {
+		const query = `
+			SELECT
+				e.id,
+				e.title,
+				e.description,
+				e.category,
+				e.date,
+				e.location,
+				e.total_seats,
+				e.available_seats,
+				e.price,
+				e.organizer_id,
+				e.created_at,
+				e.updated_at,
+				u.name AS organizer_name,
+				u.email AS organizer_email
+			FROM events e
+			JOIN users u ON e.organizer_id = u.id
+			WHERE e.id = $1;
+		`;
+		const result = await pool.query<EventWithOrganizerJoinRow>(query, [id]);
+		const row = result.rows[0];
+
+		if (!row) {
+			return null;
+		}
+
+		return {
+			id: row.id,
+			title: row.title,
+			description: row.description,
+			category: row.category,
+			date: row.date,
+			location: row.location,
+			total_seats: row.total_seats,
+			available_seats: row.available_seats,
+			price: row.price,
+			organizer_id: row.organizer_id,
+			organizer: {
+				id: row.organizer_id,
+				name: row.organizer_name,
+				email: row.organizer_email,
+			},
+			created_at: row.created_at,
+			updated_at: row.updated_at,
+		};
 	}
 }
 
