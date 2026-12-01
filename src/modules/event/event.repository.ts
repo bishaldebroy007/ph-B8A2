@@ -40,6 +40,17 @@ export interface CreateEventParams {
 	organizer_id: number;
 }
 
+export interface UpdateEventParams {
+	title?: string;
+	description?: string;
+	category?: string;
+	date?: string;
+	location?: string;
+	total_seats?: number;
+	available_seats?: number;
+	price?: number;
+}
+
 export class EventRepository {
 	async createEvent(params: CreateEventParams): Promise<EventRow> {
 		const query = `
@@ -179,6 +190,87 @@ export class EventRepository {
 			created_at: row.created_at,
 			updated_at: row.updated_at,
 		};
+	}
+
+	async findEventById(id: number): Promise<EventRow | null> {
+		const query = `
+			SELECT
+				id,
+				title,
+				description,
+				category,
+				date,
+				location,
+				total_seats,
+				available_seats,
+				price,
+				organizer_id,
+				created_at,
+				updated_at
+			FROM events
+			WHERE id = $1;
+		`;
+		const result = await pool.query<EventRow>(query, [id]);
+		return result.rows[0] || null;
+	}
+
+	async countConfirmedTicketsSold(eventId: number): Promise<number> {
+		const query = `
+			SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+			FROM bookings
+			WHERE event_id = $1 AND status = 'confirmed';
+		`;
+		const result = await pool.query<{ sold: number }>(query, [eventId]);
+		return result.rows[0]?.sold ?? 0;
+	}
+
+	async updateEvent(id: number, fields: UpdateEventParams): Promise<EventRow> {
+		const allowedKeys: (keyof UpdateEventParams)[] = [
+			"title",
+			"description",
+			"category",
+			"date",
+			"location",
+			"total_seats",
+			"available_seats",
+			"price",
+		];
+
+		const setClauses: string[] = [];
+		const values: unknown[] = [];
+
+		for (const key of allowedKeys) {
+			const value = fields[key];
+			if (value !== undefined) {
+				values.push(value);
+				setClauses.push(`${key} = $${values.length}`);
+			}
+		}
+
+		setClauses.push("updated_at = CURRENT_TIMESTAMP");
+		values.push(id);
+
+		const query = `
+			UPDATE events
+			SET ${setClauses.join(", ")}
+			WHERE id = $${values.length}
+			RETURNING
+				id,
+				title,
+				description,
+				category,
+				date,
+				location,
+				total_seats,
+				available_seats,
+				price,
+				organizer_id,
+				created_at,
+				updated_at;
+		`;
+
+		const result = await pool.query<EventRow>(query, values);
+		return result.rows[0];
 	}
 }
 

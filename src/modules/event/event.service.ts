@@ -1,6 +1,11 @@
 import { AppError } from "../../utils/appError.js";
-import { eventRepository, EventRow, EventWithOrganizer } from "./event.repository.js";
-import { CreateEventInput } from "./event.validation.js";
+import {
+	eventRepository,
+	EventRow,
+	EventWithOrganizer,
+	UpdateEventParams,
+} from "./event.repository.js";
+import { CreateEventInput, UpdateEventInput } from "./event.validation.js";
 
 export class EventService {
 	async createEvent(input: CreateEventInput, organizerId: number): Promise<EventRow> {
@@ -30,6 +35,35 @@ export class EventService {
 			throw new AppError("Event not found", 404);
 		}
 		return event;
+	}
+
+	async updateEvent(id: number, userId: number, input: UpdateEventInput): Promise<EventRow> {
+		const event = await eventRepository.findEventById(id);
+		if (!event) {
+			throw new AppError("Event not found", 404);
+		}
+
+		if (event.organizer_id !== userId) {
+			throw new AppError("Forbidden: You are not authorized to update this event", 403);
+		}
+
+		const updateFields: UpdateEventParams = { ...input };
+
+		if (input.total_seats !== undefined) {
+			const soldTickets = await eventRepository.countConfirmedTicketsSold(id);
+			const newAvailableSeats = input.total_seats - soldTickets;
+
+			if (newAvailableSeats < 0) {
+				throw new AppError(
+					"Total seats cannot be less than tickets already sold",
+					400
+				);
+			}
+
+			updateFields.available_seats = newAvailableSeats;
+		}
+
+		return await eventRepository.updateEvent(id, updateFields);
 	}
 }
 

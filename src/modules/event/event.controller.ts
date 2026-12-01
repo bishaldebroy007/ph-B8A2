@@ -48,6 +48,24 @@ export class EventController {
 			next(error);
 		}
 	}
+
+	async updateEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+		try {
+			if (!req.user || !req.user.id) {
+				throw new AppError("Unauthorized", 401);
+			}
+
+			const id = Number(req.params.id);
+			const updatedEvent = await eventService.updateEvent(id, req.user.id, req.body);
+			sendSuccessResponse(res, {
+				statusCode: 200,
+				message: "Event updated successfully",
+				data: updatedEvent,
+			});
+		} catch (error) {
+			next(error);
+		}
+	}
 }
 
 export const eventController = new EventController();
