@@ -159,7 +159,7 @@ curl http://localhost:5000/
 | Command      | Description                                                               |
 | ------------ | ------------------------------------------------------------------------- |
 | `pnpm dev`   | Starts the server in development mode with hot-reloading (`tsx watch`).   |
-| `pnpm build` | Compiles TypeScript code into JavaScript in the `dist` directory (`tsc`). |
+| `pnpm build` | Compiles TypeScript code into JavaScript in the `dist` directory (`tsup`). |
 | `pnpm start` | Runs the compiled application from `dist/server.js`.                      |
 
 ---
@@ -195,29 +195,342 @@ Protected endpoints require the `Authorization` header in either format:
 }
 ```
 
-### Authentication
+### 1. Authentication Endpoints
 
-| Method | Endpoint              | Access | Status Codes        | Description                                                             |
-| ------ | --------------------- | ------ | ------------------- | ----------------------------------------------------------------------- |
-| `POST` | `/api/v1/auth/signup` | Public | `201`, `400`, `409` | Register a new user (`attendee` or `organizer`, defaults to `attendee`) |
-| `POST` | `/api/v1/auth/login`  | Public | `200`, `400`, `401` | Authenticate user and receive JWT token (`{ token, user }`)             |
+#### 1.1 User Registration
 
-### Events
+- **Endpoint:** `POST /api/v1/auth/signup`
+- **Access:** Public
+- **Request Body:**
+  ```json
+  {
+  	"name": "Sarah Connor",
+  	"email": "sarah@eventhive.com",
+  	"password": "securePassword123",
+  	"role": "organizer"
+  }
+  ```
+  - `role` is optional (`"attendee"` | `"organizer"`), defaults to `"attendee"`.
+  - `password` minimum length: 6 characters.
+- **Success Response (`201 Created`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "User registered successfully",
+  	"data": {
+  		"id": 1,
+  		"name": "Sarah Connor",
+  		"email": "sarah@eventhive.com",
+  		"role": "organizer",
+  		"created_at": "2026-11-15T09:00:00.000Z",
+  		"updated_at": "2026-11-15T09:00:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Validation failure
+  - `409 Conflict` – Email already registered
 
-| Method   | Endpoint             | Access            | Status Codes                      | Description                                                                                                    |
-| -------- | -------------------- | ----------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/v1/events`     | Organizer         | `201`, `400`, `401`, `403`        | Create a new event (`available_seats` initialized to `total_seats`)                                            |
-| `GET`    | `/api/v1/events`     | Public            | `200`, `400`                      | List all events newest first (supports optional `?search=` case-insensitive match on `title` or `description`) |
-| `GET`    | `/api/v1/events/:id` | Public            | `200`, `400`, `404`               | Get a single event with nested `organizer` details                                                             |
-| `PATCH`  | `/api/v1/events/:id` | Organizer (Owner) | `200`, `400`, `401`, `403`, `404` | Update event details and recalculate `available_seats` if `total_seats` changes                                |
-| `DELETE` | `/api/v1/events/:id` | Organizer (Owner) | `200`, `400`, `401`, `403`, `404` | Delete event (blocked with `400` if confirmed bookings exist; cancelled bookings cascade delete)               |
+#### 1.2 User Login
 
-### Bookings
+- **Endpoint:** `POST /api/v1/auth/login`
+- **Access:** Public
+- **Request Body:**
+  ```json
+  {
+  	"email": "sarah@eventhive.com",
+  	"password": "securePassword123"
+  }
+  ```
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Login successful",
+  	"data": {
+  		"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  		"user": {
+  			"id": 1,
+  			"name": "Sarah Connor",
+  			"email": "sarah@eventhive.com",
+  			"role": "organizer"
+  		}
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Validation failure
+  - `401 Unauthorized` – Invalid email or password
 
-| Method  | Endpoint                      | Access                | Status Codes                             | Description                                                                      |
-| ------- | ----------------------------- | --------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `POST`  | `/api/v1/bookings`            | Authenticated         | `201`, `400`, `401`, `403`, `404`        | Book tickets for an upcoming event (organizers cannot book their own events)     |
-| `GET`   | `/api/v1/bookings`            | Authenticated         | `200`, `401`                             | Get the authenticated user's bookings with nested `event` details, newest first  |
-| `PATCH` | `/api/v1/bookings/:id/cancel` | Authenticated (Owner) | `200`, `400`, `401`, `403`, `404`, `409` | Cancel a confirmed booking before the event starts and restore `available_seats` |
+---
 
-These are few of the key api endpoints.
+### 2. Events Endpoints
+
+#### 2.1 Create Event
+
+- **Endpoint:** `POST /api/v1/events`
+- **Access:** Protected (`organizer` role only)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Request Body:**
+  ```json
+  {
+  	"title": "TypeScript Advanced Architecture",
+  	"description": "Deep dive into enterprise TS patterns and modular design.",
+  	"category": "tech",
+  	"date": "2026-12-10T10:00:00.000Z",
+  	"location": "Dhaka Tech Hub",
+  	"total_seats": 50,
+  	"price": 1500.0
+  }
+  ```
+- **Success Response (`201 Created`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Event created successfully",
+  	"data": {
+  		"id": 1,
+  		"title": "TypeScript Advanced Architecture",
+  		"description": "Deep dive into enterprise TS patterns and modular design.",
+  		"category": "tech",
+  		"date": "2026-12-10T10:00:00.000Z",
+  		"location": "Dhaka Tech Hub",
+  		"total_seats": 50,
+  		"available_seats": 50,
+  		"price": "1500.00",
+  		"organizer_id": 1,
+  		"created_at": "2026-11-15T10:30:00.000Z",
+  		"updated_at": "2026-11-15T10:30:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Validation failure
+  - `401 Unauthorized` – Missing or invalid token
+  - `403 Forbidden` – Caller is not an organizer
+
+#### 2.2 Get All Events
+
+- **Endpoint:** `GET /api/v1/events`
+- **Access:** Public
+- **Query Parameters:**
+  - `search` *(optional)* – Case-insensitive partial match (`ILIKE`) on `title` or `description`. When omitted, returns all events ordered by `created_at` descending.
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Events retrieved successfully",
+  	"data": [
+  		{
+  			"id": 1,
+  			"title": "TypeScript Advanced Architecture",
+  			"description": "Deep dive into enterprise TS patterns and modular design.",
+  			"category": "tech",
+  			"date": "2026-12-10T10:00:00.000Z",
+  			"location": "Dhaka Tech Hub",
+  			"total_seats": 50,
+  			"available_seats": 50,
+  			"price": "1500.00",
+  			"organizer_id": 1,
+  			"created_at": "2026-11-15T10:30:00.000Z",
+  			"updated_at": "2026-11-15T10:30:00.000Z"
+  		}
+  	]
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Invalid query parameter
+
+#### 2.3 Get Single Event by ID
+
+- **Endpoint:** `GET /api/v1/events/:id`
+- **Access:** Public
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Event retrieved successfully",
+  	"data": {
+  		"id": 1,
+  		"title": "TypeScript Advanced Architecture",
+  		"description": "Deep dive into enterprise TS patterns and modular design.",
+  		"category": "tech",
+  		"date": "2026-12-10T10:00:00.000Z",
+  		"location": "Dhaka Tech Hub",
+  		"total_seats": 50,
+  		"available_seats": 50,
+  		"price": "1500.00",
+  		"organizer_id": 1,
+  		"organizer": {
+  			"id": 1,
+  			"name": "Sarah Connor",
+  			"email": "sarah@eventhive.com"
+  		},
+  		"created_at": "2026-11-15T10:30:00.000Z",
+  		"updated_at": "2026-11-15T10:30:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Invalid event ID
+  - `404 Not Found` – Event not found
+
+#### 2.4 Update Event
+
+- **Endpoint:** `PATCH /api/v1/events/:id`
+- **Access:** Protected (`organizer` who created the event)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Request Body:** *(at least one field required)*
+  - Updatable fields: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`
+  ```json
+  {
+  	"title": "TypeScript Masterclass",
+  	"total_seats": 60
+  }
+  ```
+- **Notes:**
+  - When `total_seats` is updated, `available_seats` is recalculated as `new_total_seats - confirmed_tickets_sold`.
+  - Updating `price` only affects future bookings.
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Event updated successfully",
+  	"data": {
+  		"id": 1,
+  		"title": "TypeScript Masterclass",
+  		"description": "Deep dive into enterprise TS patterns and modular design.",
+  		"category": "tech",
+  		"date": "2026-12-10T10:00:00.000Z",
+  		"location": "Dhaka Tech Hub",
+  		"total_seats": 60,
+  		"available_seats": 60,
+  		"price": "1500.00",
+  		"organizer_id": 1,
+  		"created_at": "2026-11-15T10:30:00.000Z",
+  		"updated_at": "2026-11-15T11:00:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Validation failure, empty body, or `total_seats` below confirmed tickets sold
+  - `401 Unauthorized` – Missing or invalid token
+  - `403 Forbidden` – Not the event owner
+  - `404 Not Found` – Event not found
+
+#### 2.5 Delete Event
+
+- **Endpoint:** `DELETE /api/v1/events/:id`
+- **Access:** Protected (`organizer` who created the event)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Event deleted successfully",
+  	"data": null
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Invalid ID or event has confirmed bookings
+  - `401 Unauthorized` – Missing or invalid token
+  - `403 Forbidden` – Not the event owner
+  - `404 Not Found` – Event not found
+
+---
+
+### 3. Bookings Endpoints
+
+#### 3.1 Book Event Tickets
+
+- **Endpoint:** `POST /api/v1/bookings`
+- **Access:** Protected (`attendee` or `organizer`)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Request Body:**
+  ```json
+  {
+  	"event_id": 1,
+  	"tickets_booked": 2
+  }
+  ```
+- **Success Response (`201 Created`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Tickets booked successfully",
+  	"data": {
+  		"id": 1,
+  		"event_id": 1,
+  		"attendee_id": 2,
+  		"tickets_booked": 2,
+  		"total_price": "3000.00",
+  		"status": "confirmed",
+  		"created_at": "2026-11-15T11:15:00.000Z",
+  		"updated_at": "2026-11-15T11:15:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Validation failure, insufficient available seats, or event already passed
+  - `401 Unauthorized` – Missing or invalid token
+  - `403 Forbidden` – Organizer cannot book tickets for their own event
+  - `404 Not Found` – Event not found
+
+#### 3.2 Get User Bookings
+
+- **Endpoint:** `GET /api/v1/bookings`
+- **Access:** Protected (`attendee` or `organizer`)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Bookings retrieved successfully",
+  	"data": [
+  		{
+  			"id": 1,
+  			"event": {
+  				"id": 1,
+  				"title": "TypeScript Masterclass",
+  				"date": "2026-12-10T10:00:00.000Z",
+  				"location": "Dhaka Tech Hub"
+  			},
+  			"tickets_booked": 2,
+  			"total_price": "3000.00",
+  			"status": "confirmed",
+  			"created_at": "2026-11-15T11:15:00.000Z"
+  		}
+  	]
+  }
+  ```
+- **Error Responses:**
+  - `401 Unauthorized` – Missing or invalid token
+
+#### 3.3 Cancel Booking
+
+- **Endpoint:** `PATCH /api/v1/bookings/:id/cancel`
+- **Access:** Protected (`attendee` or `organizer` who owns the booking)
+- **Headers:** `Authorization: Bearer <JWT_TOKEN>`
+- **Success Response (`200 OK`):**
+  ```json
+  {
+  	"success": true,
+  	"message": "Booking cancelled successfully",
+  	"data": {
+  		"id": 1,
+  		"event_id": 1,
+  		"attendee_id": 2,
+  		"tickets_booked": 2,
+  		"total_price": "3000.00",
+  		"status": "cancelled",
+  		"created_at": "2026-11-15T11:15:00.000Z",
+  		"updated_at": "2026-11-15T12:00:00.000Z"
+  	}
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request` – Invalid booking ID or event has already started
+  - `401 Unauthorized` – Missing or invalid token
+  - `403 Forbidden` – Booking belongs to another user
+  - `404 Not Found` – Booking not found
+  - `409 Conflict` – Booking is already cancelled
