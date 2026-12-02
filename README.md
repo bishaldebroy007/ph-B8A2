@@ -220,4 +220,4 @@ Protected endpoints require the `Authorization` header in either format:
 | `GET`   | `/api/v1/bookings`            | Authenticated         | `200`, `401`                             | Get the authenticated user's bookings with nested `event` details, newest first  |
 | `PATCH` | `/api/v1/bookings/:id/cancel` | Authenticated (Owner) | `200`, `400`, `401`, `403`, `404`, `409` | Cancel a confirmed booking before the event starts and restore `available_seats` |
 
-For full request/response JSON payloads for all 10 endpoints, see [doc/API-Documentation.md](doc/API-Documentation.md).
+These are few of the key api endpoints.
