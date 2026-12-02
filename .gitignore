@@ -27,3 +27,4 @@ Thumbs.db
 # Assignments Docs (per existing config)
 doc/
 skills
+.vercel

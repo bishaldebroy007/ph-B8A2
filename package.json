@@ -1,16 +1,16 @@
 {
-	"name": "eventhive-api",
+	"name": "eventhive-api-assignment-2",
 	"version": "1.0.0",
 	"description": "EventHive – Event & Ticket Booking Platform API",
 	"main": "dist/server.js",
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
-		"build": "tsc",
+		"build": "tsup",
 		"start": "node dist/server.js",
 		"test": "echo \"Error: no test specified\" && exit 1"
 	},
 	"keywords": [],
-	"author": "",
+	"author": "Bishal Deb Roy",
 	"license": "ISC",
 	"devEngines": {
 		"packageManager": {
@@ -36,6 +36,7 @@
 		"express": "^5.3.0",
 		"jsonwebtoken": "^9.0.3",
 		"pg": "^8.23.1",
+		"tsup": "^9.0.0",
 		"zod": "^4.6.7"
 	}
 }
