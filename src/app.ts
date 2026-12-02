@@ -1,6 +1,7 @@
 import express, { Application, Request, Response } from "express";
 import { errorHandler } from "./middleware/error.middleware.js";
 import authRoutes from "./modules/auth/auth.route.js";
+import bookingRoutes from "./modules/booking/booking.route.js";
 import eventRoutes from "./modules/event/event.route.js";
 
 const app: Application = express();
@@ -18,6 +19,7 @@ app.get("/", (_req: Request, res: Response) => {
 // API Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/events", eventRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
 
 // 404 Not Found Handler
 app.use((_req: Request, res: Response) => {

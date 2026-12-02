@@ -39,4 +39,12 @@ router.patch(
 	eventController.updateEvent.bind(eventController)
 );
 
+router.delete(
+	"/:id",
+	authenticate,
+	authorize("organizer"),
+	validateRequest({ params: eventIdParamSchema }),
+	eventController.deleteEvent.bind(eventController)
+);
+
 export default router;

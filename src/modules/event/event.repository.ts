@@ -272,6 +272,23 @@ export class EventRepository {
 		const result = await pool.query<EventRow>(query, values);
 		return result.rows[0];
 	}
+
+	async hasConfirmedBookings(eventId: number): Promise<boolean> {
+		const query = `
+			SELECT EXISTS(
+				SELECT 1
+				FROM bookings
+				WHERE event_id = $1 AND status = 'confirmed'
+			) AS exists;
+		`;
+		const result = await pool.query<{ exists: boolean }>(query, [eventId]);
+		return result.rows[0]?.exists ?? false;
+	}
+
+	async deleteEvent(id: number): Promise<void> {
+		const query = `DELETE FROM events WHERE id = $1;`;
+		await pool.query(query, [id]);
+	}
 }
 
 export const eventRepository = new EventRepository();

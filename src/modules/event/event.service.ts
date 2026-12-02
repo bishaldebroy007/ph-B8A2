@@ -65,6 +65,24 @@ export class EventService {
 
 		return await eventRepository.updateEvent(id, updateFields);
 	}
+
+	async deleteEvent(id: number, userId: number): Promise<void> {
+		const event = await eventRepository.findEventById(id);
+		if (!event) {
+			throw new AppError("Event not found", 404);
+		}
+
+		if (event.organizer_id !== userId) {
+			throw new AppError("Forbidden: You are not authorized to delete this event", 403);
+		}
+
+		const hasConfirmed = await eventRepository.hasConfirmedBookings(id);
+		if (hasConfirmed) {
+			throw new AppError("Cannot delete event with confirmed bookings", 400);
+		}
+
+		await eventRepository.deleteEvent(id);
+	}
 }
 
 export const eventService = new EventService();

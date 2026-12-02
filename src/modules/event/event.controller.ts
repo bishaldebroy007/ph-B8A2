@@ -66,6 +66,24 @@ export class EventController {
 			next(error);
 		}
 	}
+
+	async deleteEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+		try {
+			if (!req.user || !req.user.id) {
+				throw new AppError("Unauthorized", 401);
+			}
+
+			const id = Number(req.params.id);
+			await eventService.deleteEvent(id, req.user.id);
+			sendSuccessResponse(res, {
+				statusCode: 200,
+				message: "Event deleted successfully",
+				data: null,
+			});
+		} catch (error) {
+			next(error);
+		}
+	}
 }
 
 export const eventController = new EventController();

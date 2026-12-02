@@ -72,7 +72,7 @@ npm install
 
    # JWT secret key & expiration
    JWT_SECRET="your_jwt_secret_key_here"
-   JWT_EXPRESS_IN="7d"
+   JWT_EXPIRES_IN="7d"
    ```
 
 > [!TIP]
@@ -148,3 +148,34 @@ curl http://localhost:5000/
 | `pnpm dev` | Starts the server in development mode with hot-reloading (`tsx watch`). |
 | `pnpm build` | Compiles TypeScript code into JavaScript in the `dist` directory (`tsc`). |
 | `pnpm start` | Runs the compiled application from `dist/server.js`. |
+
+---
+
+## API Endpoints
+
+**Base URL:** `/api/v1`
+
+### Authentication
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/signup` | Public | Register a new user (`attendee` or `organizer`, defaults to `attendee`) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user and receive JWT token |
+
+### Events
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/events` | Organizer | Create a new event |
+| `GET` | `/api/v1/events` | Public | List all events (supports optional `?search=` query on title/description) |
+| `GET` | `/api/v1/events/:id` | Public | Get a single event with organizer details |
+| `PATCH` | `/api/v1/events/:id` | Organizer (Owner) | Update event details and recalculate `available_seats` if `total_seats` changes |
+| `DELETE` | `/api/v1/events/:id` | Organizer (Owner) | Delete event (blocked if confirmed bookings exist) |
+
+### Bookings
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/bookings` | Authenticated | Book tickets for an event (organizers cannot book their own events) |
+| `GET` | `/api/v1/bookings` | Authenticated | Get the authenticated user's booking history |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Authenticated (Owner) | Cancel a confirmed booking and restore event seats |
