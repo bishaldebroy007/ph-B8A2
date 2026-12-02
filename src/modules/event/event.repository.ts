@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { pool } from "../../config/db.js";
 
 export interface EventRow {
@@ -115,7 +116,7 @@ export class EventRepository {
 					updated_at
 				FROM events
 				WHERE title ILIKE $1 OR description ILIKE $1
-				ORDER BY created_at DESC;
+				ORDER BY created_at DESC, id DESC;
 			`;
 			const pattern = `%${search.trim()}%`;
 			const result = await pool.query<EventRow>(query, [pattern]);
@@ -137,7 +138,7 @@ export class EventRepository {
 				created_at,
 				updated_at
 			FROM events
-			ORDER BY created_at DESC;
+			ORDER BY created_at DESC, id DESC;
 		`;
 		const result = await pool.query<EventRow>(query);
 		return result.rows;
@@ -214,17 +215,52 @@ export class EventRepository {
 		return result.rows[0] || null;
 	}
 
-	async countConfirmedTicketsSold(eventId: number): Promise<number> {
+	async findEventByIdForUpdate(
+		client: PoolClient,
+		id: number
+	): Promise<EventRow | null> {
+		const query = `
+			SELECT
+				id,
+				title,
+				description,
+				category,
+				date,
+				location,
+				total_seats,
+				available_seats,
+				price,
+				organizer_id,
+				created_at,
+				updated_at
+			FROM events
+			WHERE id = $1
+			FOR UPDATE;
+		`;
+		const result = await client.query<EventRow>(query, [id]);
+		return result.rows[0] || null;
+	}
+
+	async countConfirmedTicketsSold(
+		eventId: number,
+		client?: PoolClient
+	): Promise<number> {
+		const executor = client ?? pool;
 		const query = `
 			SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
 			FROM bookings
 			WHERE event_id = $1 AND status = 'confirmed';
 		`;
-		const result = await pool.query<{ sold: number }>(query, [eventId]);
+		const result = await executor.query<{ sold: number }>(query, [eventId]);
 		return result.rows[0]?.sold ?? 0;
 	}
 
-	async updateEvent(id: number, fields: UpdateEventParams): Promise<EventRow> {
+	async updateEvent(
+		id: number,
+		fields: UpdateEventParams,
+		client?: PoolClient
+	): Promise<EventRow> {
+		const executor = client ?? pool;
 		const allowedKeys: (keyof UpdateEventParams)[] = [
 			"title",
 			"description",
@@ -269,11 +305,15 @@ export class EventRepository {
 				updated_at;
 		`;
 
-		const result = await pool.query<EventRow>(query, values);
+		const result = await executor.query<EventRow>(query, values);
 		return result.rows[0];
 	}
 
-	async hasConfirmedBookings(eventId: number): Promise<boolean> {
+	async hasConfirmedBookings(
+		eventId: number,
+		client?: PoolClient
+	): Promise<boolean> {
+		const executor = client ?? pool;
 		const query = `
 			SELECT EXISTS(
 				SELECT 1
@@ -281,13 +321,14 @@ export class EventRepository {
 				WHERE event_id = $1 AND status = 'confirmed'
 			) AS exists;
 		`;
-		const result = await pool.query<{ exists: boolean }>(query, [eventId]);
+		const result = await executor.query<{ exists: boolean }>(query, [eventId]);
 		return result.rows[0]?.exists ?? false;
 	}
 
-	async deleteEvent(id: number): Promise<void> {
+	async deleteEvent(id: number, client?: PoolClient): Promise<void> {
+		const executor = client ?? pool;
 		const query = `DELETE FROM events WHERE id = $1;`;
-		await pool.query(query, [id]);
+		await executor.query(query, [id]);
 	}
 }
 

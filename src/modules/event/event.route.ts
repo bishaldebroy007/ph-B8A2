@@ -34,7 +34,6 @@ router.get(
 router.patch(
 	"/:id",
 	authenticate,
-	authorize("organizer"),
 	validateRequest({ params: eventIdParamSchema, body: updateEventSchema }),
 	eventController.updateEvent.bind(eventController)
 );
@@ -42,7 +41,6 @@ router.patch(
 router.delete(
 	"/:id",
 	authenticate,
-	authorize("organizer"),
 	validateRequest({ params: eventIdParamSchema }),
 	eventController.deleteEvent.bind(eventController)
 );

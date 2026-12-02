@@ -56,7 +56,7 @@ export class EventController {
 			}
 
 			const id = Number(req.params.id);
-			const updatedEvent = await eventService.updateEvent(id, req.user.id, req.body);
+			const updatedEvent = await eventService.updateEvent(id, req.user, req.body);
 			sendSuccessResponse(res, {
 				statusCode: 200,
 				message: "Event updated successfully",
@@ -74,7 +74,7 @@ export class EventController {
 			}
 
 			const id = Number(req.params.id);
-			await eventService.deleteEvent(id, req.user.id);
+			await eventService.deleteEvent(id, req.user);
 			sendSuccessResponse(res, {
 				statusCode: 200,
 				message: "Event deleted successfully",
