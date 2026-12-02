@@ -141,7 +141,7 @@ export class BookingRepository {
 			FROM bookings b
 			JOIN events e ON b.event_id = e.id
 			WHERE b.attendee_id = $1
-			ORDER BY b.created_at DESC;
+			ORDER BY b.created_at DESC, b.id DESC;
 		`;
 		const result = await pool.query<BookingWithEventRow>(query, [userId]);
 

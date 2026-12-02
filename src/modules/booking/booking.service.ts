@@ -34,7 +34,8 @@ export class BookingService {
 				throw new AppError("Insufficient available seats for this event", 400);
 			}
 
-			const totalPrice = (Number(event.price) * input.tickets_booked).toFixed(2);
+			const priceInCents = Math.round(Number(event.price) * 100);
+			const totalPrice = ((priceInCents * input.tickets_booked) / 100).toFixed(2);
 
 			await bookingRepository.decrementEventSeats(
 				client,
