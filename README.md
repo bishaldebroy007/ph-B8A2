@@ -5,7 +5,7 @@ A scalable, modular backend platform for managing community events, ticket reser
 ## Project Links
 
 - **Assignment Specification:** [B8A2 Instructions](https://github.com/Apollo-Level2-Web-Dev/B8A2)
-- **Live Deployment URL:** `<ADD_LIVE_DEPLOYMENT_URL_HERE>`
+- **Live Deployment URL:** [Live Link](https://eventhive-snowy.vercel.app/)
 - **Technical Interview Video:** [Google Drive Link](https://drive.google.com/drive/folders/1BR9zfW2keh3i2vmdmJ7kecLhiv89OtcN?usp=sharing)
 
 ## Author Details
