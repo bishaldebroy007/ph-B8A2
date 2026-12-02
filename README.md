@@ -2,9 +2,12 @@
 
 A scalable, modular backend platform for managing community events, ticket reservations with seat-count inventory, and role-based event organization.
 
-## Instructions / Goal
+## Project Links
 
-- **Assignment Link:** [B8A2 Instructions list](https://github.com/Apollo-Level2-Web-Dev/B8A2)
+- **Assignment Specification:** [B8A2 Instructions](https://github.com/Apollo-Level2-Web-Dev/B8A2)
+- **Live Deployment URL:** `<ADD_YOUR_LIVE_DEPLOYMENT_URL_HERE>`
+- **Technical Interview Video:** `<ADD_YOUR_PUBLIC_VIDEO_LINK_HERE>`
+- **Detailed API Reference:** [doc/API-Documentation.md](doc/API-Documentation.md)
 
 ## Author Details
 
@@ -13,12 +16,13 @@ A scalable, modular backend platform for managing community events, ticket reser
 
 ---
 
-## Tech Stack
+## Tech Stack & Architecture
 
-- **Runtime:** Node.js (v20+ or v22+ LTS recommended)
-- **Language:** TypeScript
+- **Runtime:** Node.js (v22.x or v24.x LTS)
+- **Language:** TypeScript (strict mode enabled)
 - **Framework:** Express.js (5.x)
-- **Database:** PostgreSQL (with raw SQL & `pg` connection pool)
+- **Architecture:** Feature-based modular & layered (`route` → `controller` → `service` → `repository`)
+- **Database:** PostgreSQL (native `pg` `Pool` driver with parameterized raw SQL queries — no ORM)
 - **Authentication:** JWT (`jsonwebtoken`) & `bcrypt`
 - **Validation:** Zod
 - **Package Manager:** `pnpm` (recommended) / `npm`
@@ -32,7 +36,7 @@ Follow the steps below to initialize, configure, and run the project locally.
 ### 1. Prerequisites
 
 Ensure you have the following installed on your machine:
-- [Node.js](https://nodejs.org/) (v20+ or v22+ LTS)
+- [Node.js](https://nodejs.org/) (v22.x or v24.x LTS)
 - [pnpm](https://pnpm.io/installation) (recommended) or `npm`
 - A PostgreSQL database instance (local PostgreSQL or a hosted instance like [Supabase](https://supabase.com/) / [Neon](https://neon.tech/))
 
@@ -155,27 +159,53 @@ curl http://localhost:5000/
 
 **Base URL:** `/api/v1`
 
+Protected endpoints require the `Authorization` header in either format:
+- `Authorization: Bearer <JWT_TOKEN>`
+- `Authorization: <JWT_TOKEN>`
+
+### Standard Response Formats
+
+**Success Response:**
+```json
+{
+  "success": true,
+  "message": "Operation description",
+  "data": {}
+}
+```
+
+**Error Response:**
+```json
+{
+  "success": false,
+  "message": "Validation Error",
+  "errors": [{ "field": "tickets_booked", "message": "Must be at least 1" }]
+}
+```
+
 ### Authentication
 
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/v1/auth/signup` | Public | Register a new user (`attendee` or `organizer`, defaults to `attendee`) |
-| `POST` | `/api/v1/auth/login` | Public | Authenticate user and receive JWT token |
+| Method | Endpoint | Access | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/signup` | Public | `201`, `400`, `409` | Register a new user (`attendee` or `organizer`, defaults to `attendee`) |
+| `POST` | `/api/v1/auth/login` | Public | `200`, `400`, `401` | Authenticate user and receive JWT token (`{ token, user }`) |
 
 ### Events
 
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/v1/events` | Organizer | Create a new event |
-| `GET` | `/api/v1/events` | Public | List all events (supports optional `?search=` query on title/description) |
-| `GET` | `/api/v1/events/:id` | Public | Get a single event with organizer details |
-| `PATCH` | `/api/v1/events/:id` | Organizer (Owner) | Update event details and recalculate `available_seats` if `total_seats` changes |
-| `DELETE` | `/api/v1/events/:id` | Organizer (Owner) | Delete event (blocked if confirmed bookings exist) |
+| Method | Endpoint | Access | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/v1/events` | Organizer | `201`, `400`, `401`, `403` | Create a new event (`available_seats` initialized to `total_seats`) |
+| `GET` | `/api/v1/events` | Public | `200`, `400` | List all events newest first (supports optional `?search=` case-insensitive match on `title` or `description`) |
+| `GET` | `/api/v1/events/:id` | Public | `200`, `400`, `404` | Get a single event with nested `organizer` details |
+| `PATCH` | `/api/v1/events/:id` | Organizer (Owner) | `200`, `400`, `401`, `403`, `404` | Update event details and recalculate `available_seats` if `total_seats` changes |
+| `DELETE` | `/api/v1/events/:id` | Organizer (Owner) | `200`, `400`, `401`, `403`, `404` | Delete event (blocked with `400` if confirmed bookings exist; cancelled bookings cascade delete) |
 
 ### Bookings
 
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/v1/bookings` | Authenticated | Book tickets for an event (organizers cannot book their own events) |
-| `GET` | `/api/v1/bookings` | Authenticated | Get the authenticated user's booking history |
-| `PATCH` | `/api/v1/bookings/:id/cancel` | Authenticated (Owner) | Cancel a confirmed booking and restore event seats |
+| Method | Endpoint | Access | Status Codes | Description |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/v1/bookings` | Authenticated | `201`, `400`, `401`, `403`, `404` | Book tickets for an upcoming event (organizers cannot book their own events) |
+| `GET` | `/api/v1/bookings` | Authenticated | `200`, `401` | Get the authenticated user's bookings with nested `event` details, newest first |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Authenticated (Owner) | `200`, `400`, `401`, `403`, `404`, `409` | Cancel a confirmed booking before the event starts and restore `available_seats` |
+
+For full request/response JSON payloads for all 10 endpoints, see [doc/API-Documentation.md](doc/API-Documentation.md).
