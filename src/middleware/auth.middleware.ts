@@ -11,8 +11,8 @@ export const authenticate = (req: Request, _res: Response, next: NextFunction): 
 	}
 
 	let token = authHeader.trim();
-	if (token.startsWith("Bearer ")) {
-		token = token.slice(7).trim();
+	if (/^Bearer\b/i.test(token)) {
+		token = token.replace(/^Bearer\s*/i, "").trim();
 	}
 
 	if (!token) {
@@ -20,16 +20,19 @@ export const authenticate = (req: Request, _res: Response, next: NextFunction): 
 	}
 
 	try {
-		const decoded = jwt.verify(token, ENV.JWT_SECRET) as AuthUser;
-		if (!decoded || !decoded.id || !decoded.role) {
-			return next(new AppError("Invalid token payload", 401)); // 401 -> Unauthorized
+		const decoded = jwt.verify(token, ENV.JWT_SECRET) as Partial<AuthUser>;
+		const userId = Number(decoded?.id);
+		const isValidRole = decoded?.role === "attendee" || decoded?.role === "organizer";
+
+		if (!decoded || !Number.isInteger(userId) || userId <= 0 || !isValidRole) {
+			return next(new AppError("Invalid token payload", 401));
 		}
 		req.user = {
-			id: Number(decoded.id),
-			role: decoded.role,
+			id: userId,
+			role: decoded.role as UserRole,
 		};
 		next();
-	} catch (error) {
+	} catch {
 		return next(new AppError("Invalid or expired token", 401));
 	}
 };

@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { ZodTypeAny, ZodError } from "zod";
+import { ZodError, ZodTypeAny } from "zod";
 import { AppError } from "../utils/appError.js";
 
 interface ValidationSchema {
@@ -11,14 +11,14 @@ interface ValidationSchema {
 export const validateRequest = (schema: ValidationSchema) => {
 	return (req: Request, _res: Response, next: NextFunction): void => {
 		try {
-			if (schema.body) {
-				req.body = schema.body.parse(req.body);
+			if (schema.params) {
+				schema.params.parse(req.params);
 			}
 			if (schema.query) {
-				req.query = schema.query.parse(req.query) as any;
+				schema.query.parse(req.query);
 			}
-			if (schema.params) {
-				req.params = schema.params.parse(req.params) as any;
+			if (schema.body) {
+				req.body = schema.body.parse(req.body ?? {});
 			}
 			next();
 		} catch (error) {
